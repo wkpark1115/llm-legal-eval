@@ -1,0 +1,60 @@
+**Short answer:** It depends on what kind of process failed. Read together, the three opinions draw this line:
+
+- **Defects in pre-deprivation process that was provided**, or deprivations caused by random, unauthorized conduct the State could not anticipate: the violation is not complete until the State fails to provide an adequate post-deprivation remedy (*Zinermon*; *McKinney*).
+- **Pre-deprivation process that was required, feasible, and not provided at all**: a claim is stated even though post-deprivation remedies existed or were actually used (*Loudermill*; *Zinermon*). This holds whether the omission came from established state procedure (*Loudermill*) or from officials with delegated authority to effect the deprivation (*Zinermon*).
+
+None of the three opinions says in so many words that a violation is "complete" upon the denial of a pre-deprivation hearing. But *Loudermill* and *Zinermon* each find a claim stated on that basis notwithstanding post-deprivation process.
+
+## 1. The general rule: post-deprivation process matters
+
+**Zinermon v. Burch, 494 U.S. 113 (1990)**
+
+- At 126, the Court states the "completion" rule: <quote>The constitutional violation actionable under § 1983 is not complete when the deprivation occurs; it is not complete unless and until the State fails to provide due process.</quote>
+- Also at 126, the inquiry covers both stages: <quote>Therefore, to determine whether a constitutional violation has occurred, it is necessary to ask what process the State provided, and whether it was constitutionally adequate. This inquiry would examine the procedural safeguards built into the statutory or administrative procedure of effecting the deprivation, and any remedies for erroneous deprivations provided by statute or tort law.</quote>
+- At 128, *Parratt* is a narrow application of *Mathews*, not a general rule: <quote>Parratt and Hudson represent a special case of the general Mathews v. Eldridge analysis, in which postdeprivation tort remedies are all the process that is due, simply because they are the only remedies the State could be expected to provide.</quote>
+
+**McKinney v. Pate, 20 F.3d 1550 (11th Cir. 1994) (en banc)** applies this rule to a terminated public employee.
+
+- At 1557: <quote>In other words, the state may cure a procedural deprivation by providing a later procedural remedy; only when the state refuses to provide a process sufficient to remedy the procedural deprivation does a constitutional violation actionable under section 1983 arise.</quote>
+- At 1562, quoting *Schaper*: <quote>due process [does not] require the state to provide an impartial decisionmaker at the pre-termination hearing. The state is obligated only to make available 'the means by which [the employee] can receive redress for the deprivations.'</quote>
+- At 1563, applying *Parratt*: <quote>The precedent established by Parratt is unambiguous: even if McKinney suffered a procedural deprivation at the hands of a biased Board at his termination hearing, he has not suffered a violation of his procedural due process rights unless and until the State of Florida refuses to make available a means to remedy the deprivation.</quote>
+- Also at 1563, the court gives its basis for treating the bias as Parratt-type conduct: <quote>As any bias on the part of the Board was not sanctioned by the state and was the product of the intentional acts of the commissioners, under Parratt, only the state's refusal to provide a means to correct any error resulting from the bias would engender a procedural due process violation.</quote>
+- At 1564 n.20, the court frames this as an element of the claim, not an exhaustion requirement: <quote>McKinney's case fails, therefore, not for want of exhaustion; indeed, exhaustion is irrelevant to our decision and finds no mention in the opinion.</quote>
+
+**Important limit on McKinney:** McKinney actually received a full pre-termination hearing. The only defect he alleged was bias in that hearing.
+- At 1561–62: <quote>He thus received a pre-termination hearing and, with it, all the process due under Loudermill.</quote>
+- At 1565, the court restates what was due: <quote>Even if McKinney's allegations are taken to be true, the process due McKinney under Loudermill and Parratt was limited to an opportunity to present his case before the Board at a pre-termination hearing and the presence of adequate post-termination remedies.</quote>
+
+So McKinney's cure-by-later-remedy holding addresses a defective pre-termination hearing. It does not address an absent one. The court itself recognizes, at 1561, that <quote>In other words, the employee is entitled to "some kind" of pre-termination hearing.</quote>
+
+## 2. Cases where denial of pre-deprivation process stated a claim despite post-deprivation process
+
+**Cleveland Board of Education v. Loudermill, 470 U.S. 532 (1985)**: state employees.
+
+- The challenge was to established procedure. At 536: <quote>The complaint alleged that §124.34 was unconstitutional on its face because it did not provide the employee an opportunity to respond to the charges against him prior to removal.</quote>
+- The requirement, at 542: <quote>This principle requires "some kind of a hearing" prior to the discharge of an employee who has a constitutionally protected property interest in his employment.</quote>
+- Both employees actually received post-termination hearings. Loudermill had a referee hearing and a Commission decision (535–36). Donnelly was reinstated, though without backpay (536–37). The Court still held a claim was stated. At 544: <quote>The fact that the Commission saw fit to reinstate Donnelly suggests that an error might have been avoided had he been provided an opportunity to make his case to the Board.</quote> Also at 544: <quote>the right to a hearing does not depend on a demonstration of certain success.</quote>
+- The holding, at 548: <quote>Because respondents allege in their complaints that they had no chance to respond, the District Court erred in dismissing for failure to state a claim.</quote>
+- Justice Marshall's concurrence, at 548, states it most directly: <quote>I also agree that, before discharge, the respondent employees were entitled to the opportunity to respond to the charges against them (which is all they requested), and that the failure to accord them that opportunity was a violation of their constitutional rights.</quote> Note that Marshall joined only Part II of the majority opinion.
+
+Post-deprivation process is not irrelevant in *Loudermill*. It determines how much pre-deprivation process is required, but it does not substitute for it.
+- At 546: <quote>Our holding rests in part on the provisions in Ohio law for a full post-termination hearing.</quote>
+- At 547 n.12: <quote>Finally, the existence of post-termination procedures is relevant to the necessary scope of pretermination procedures.</quote>
+- At 547–48: <quote>We conclude that all the process that is due is provided by a pretermination opportunity to respond, coupled with posttermination administrative procedures as provided by the Ohio statute.</quote>
+
+**Zinermon**: the defendants were state employees, and the deprivation was a departure from state procedure rather than a facial challenge.
+
+- Adequate state remedies were undisputed. At 130 n.15: <quote>Burch does not dispute that he had remedies under Florida law for unlawful confinement.</quote>
+- At 132, the Court ties this to *Loudermill*: <quote>In situations where the State feasibly can provide a predeprivation hearing before taking property, it generally must do so regardless of the adequacy of a postdeprivation tort remedy to compensate for the taking.</quote> The Court cites Loudermill, 470 U.S. at 542, for this point. The converse follows: <quote>Conversely, in situations where a predeprivation hearing is unduly burdensome in proportion to the liberty interest at stake, . . . or where the State is truly unable to anticipate and prevent a random deprivation of a liberty interest, postdeprivation remedies might satisfy due process.</quote>
+- At 135, on delegated authority: <quote>Because petitioners had state authority to deprive persons of liberty, the Constitution imposed on them the State's concomitant duty to see that no deprivation occurs without adequate procedural protections.</quote>
+- At 138, the conduct was not "unauthorized" in the Parratt sense: <quote>The State delegated to them the power and authority to effect the very deprivation complained of here, Burch's confinement in a mental hospital, and also delegated to them the concomitant duty to initiate the procedural safeguards set up by state law to guard against unlawful confinement.</quote>
+- At 139: <quote>Unlike Parratt and Hudson, this case does not represent the special instance of the Mathews due process analysis where postdeprivation process is all that is due because no predeprivation safeguards would be of use in preventing the kind of deprivation alleged.</quote>
+- Limit, also at 139: <quote>We express no view on the ultimate merits of Burch's claim; we hold only that his complaint was sufficient to state a claim under § 1983 for violation of his procedural due process rights.</quote>
+
+The four-Justice dissent took the position the majority rejected. At 141: <quote>for deprivations worked by such random and unauthorized departures from otherwise unimpugned and established state procedures the State provides the process due by making available adequate postdeprivation remedies.</quote>
+
+## 3. Textual points worth noting
+
+- **Tension with Zinermon:** McKinney treats the Board's bias as unsanctioned and therefore governed by *Parratt* (1563). It does not engage *Zinermon*'s third reason (138): officials holding delegated authority to effect the very deprivation, and the duty to supply the safeguards, are not "unauthorized" in the Parratt sense. McKinney's characterization is closer to the *Zinermon* dissent's framing (141–42) than to the majority's.
+- **Pin-cite error in McKinney:** McKinney cites "Zinermon, 494 U.S. at 123" for the "unless and until" language (1557, 1560, 1562). In the U.S. Reports text you attached, that sentence is at 126. Page 123 describes Florida's involuntary-placement statute.
+- **Misquotation in McKinney:** At 1562, McKinney renders the language as "unless and until the state *refuses* to provide due process." *Zinermon* (126) says "*fails*."

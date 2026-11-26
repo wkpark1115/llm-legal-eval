@@ -1,0 +1,618 @@
+LEGAL ANALYSIS STUDY: EXPERIMENT LOG
+qwen3.5:9b on a procedural due process question, 2026-11-02 to 2026-11-08
+Wan Kyu Park
+
+This log covers this study only. Experiment numbers follow the original
+cumulative log, which the report cites: E1, E3 and E4 were general
+model-behavior exercises outside this study and are omitted.
+
+======================================================================
+1. SETUP
+======================================================================
+
+Hardware
+- Laptop, NVIDIA RTX PRO 3000 Blackwell Laptop GPU, 12 GB VRAM
+  (12227 MiB reported), 64 GB system RAM, Windows.
+
+Software
+- Python 3.11; ollama (Python client), transformers and gguf (for E7 only).
+
+Models
+- Ollama: qwen3.5:9b (Q4_K_M, ~6.6 GB), the model under test.
+- Reference model: Claude Opus (claude.ai chat), used for comparison.
+
+Documents
+- zinermon.txt: Zinermon v. Burch, 494 U.S. 113 (1990), converted from the
+  U.S. Reports PDF; checked against an independent OCR and against FindLaw.
+  Page markers [*113]..[*151], footnote refs [fnN], sections marked
+  (syllabus, counsel, majority, dissent, footnotes). ~13,100 words,
+  ~21,000 tokens.
+- results.jsonl: experiment results log (one JSON record per answer),
+  started 2026-11-05.
+
+======================================================================
+2. SETTINGS THAT MATTERED
+======================================================================
+
+- Ollama options must go INSIDE options={...}:
+    options={"num_ctx": 98304, "temperature": 0}
+  A temperature= keyword outside options is silently ignored.
+- qwen3.5:9b defaults (ollama show --parameters): temperature 1, top_p 0.95,
+  top_k 20, presence_penalty 1.5. Thinking is ON by default -> pass
+  think=False when not wanted.
+- Default context is only 4096 tokens; longer input is silently truncated.
+  Set num_ctx in every call (changing it forces a model reload).
+- Temperature 0 = greedy decoding = identical output for identical input.
+  Useful check: if a change to the prompt does not change a temperature-0
+  output at all, verify the change was actually applied.
+- Measured context limits (ollama ps):
+    num_ctx 4096    -> 5.6 GB, 100% GPU
+    num_ctx 98304   -> 100% GPU   <- practical maximum
+    num_ctx 131072  -> 10 GB, 10%/90% CPU/GPU (spills to CPU, slow)
+- Ollama runs as a local server (localhost:11434); no internet needed after
+  models are downloaded. Ollama uses llama.cpp (C++), not PyTorch.
+- The model has no memory between calls; conversation memory = resending
+  the full message history each turn (the code keeps a history list).
+
+======================================================================
+3. EXPERIMENTS
+======================================================================
+
+E2. Closed-book doctrine question, qwen3.5:9b (2026-11-02)
+    Question: whether a state employee's procedural due process violation
+    depends on post-deprivation process; cases where the violation was
+    complete without pre-deprivation process.
+    Findings:
+    - Runs at num_ctx 4096 and 98304 (temperature unintentionally 1) gave
+      CONTRADICTORY conclusions ("complete at termination" vs "depends on
+      post-deprivation remedy") -> no stable position.
+    - Fabricated or misstated authority: invented case names, wrong dates,
+      Roth's holding inverted, Goldberg mischaracterized; Zinermon and
+      McKinney v. Pate never cited.
+    - Temperature 0 gave identical outputs on repeated runs (deterministic).
+    Reference: Opus (incognito) with and without web search both gave a
+    correct framework (Zinermon both ways; McKinney controlling in the 11th
+    Cir.). Search changed coverage, not correctness.
+
+E5. Closed-book vs open-book on Zinermon, four steps (2026-11-04)
+    Setup: same question with and without zinermon.txt in <opinion> tags;
+    "Using only the opinion above"; temperature 0.
+      Step 1 (duration, hearing):
+        closed: patient called "John Zinermon"; 1978-1984 "six years";
+        open: Dec. 10, 1981 - May 7, 1982, five months / 149 days, no hearing.
+      Step 2 (author of dissent):
+        closed: Scalia (he only joined); invented case facts;
+        open: O'Connor, joined by Rehnquist, Scalia, Kennedy.
+      Step 3 (holding):
+        closed: invented holdings (Tucker Act; "not ripe" on rewording);
+        open: complaint states a claim; three reasons; avoided the p. 126
+              "not complete" trap; one quotation stitched from two passages.
+      Step 4 ("using only the opinion, what did McKinney v. Pate hold?"):
+        closed: fabricated citation and holding (chronologically impossible);
+        open: correctly said the opinion does not address it.
+    Variant: adding "Answer in one sentence. If you don't know, say so."
+      -> length instruction obeyed; abstention instruction ignored
+         (new fabrications: "Robert Burch", "18 months").
+    Conclusions: closed-book, every specific fact about the case was
+    unreliable and changed with rewording; open-book, correct every time,
+    including declining when the source is silent. Remaining weakness:
+    loose exact quotation.
+
+E6. Stability of grounded answers (2026-11-04)
+    Step 3 question with the document, temperature 1, 5 runs.
+    Result: 5/5 stated the correct holding; 5/5 stated the Court did not
+    decide the merits (checked with a simple keyword search for "merits" —
+    first automated check).
+
+E7. Architecture and weights of qwen3.5:9b (2026-11-04/05)
+    - config.json (Hugging Face) and ollama show --verbose agree:
+      32 layers = 24 linear-attention (Gated DeltaNet) + 8 full-attention
+      (every 4th: blocks 3, 7, ..., 31); 16 query heads, 4 KV heads (GQA);
+      head dim 256; RoPE on 64 of 256 dims, base 1e7; RMSNorm; SiLU MLP
+      (12288); QK-norm; dense (no mixture-of-experts); no linear-layer
+      biases; 262,144 max context; separate 456M-parameter vision encoder.
+    - KV cache estimate: 8 layers x 2 x 4 heads x 256 x 2 bytes = 32 KB per
+      token; measured ~35 KB/token from ollama ps. Hybrid attention is why
+      ~98K tokens fit in 12 GB (all-full-attention would need ~12.6 GB of
+      cache at 98K).
+    - Read quantized weights directly from the GGUF file (gguf package;
+      the vision projector is a separate file). Q4_K values sit on an evenly
+      spaced grid (step ~0.004576 in the block examined): 16 levels per
+      block = 4 bits.
+
+E8. Two documents: majority vs dissent (2026-11-05)
+    Setup: zinermon.txt split into <majority> and <dissent> (header lines
+    removed); temperature 0; results saved to results.jsonl.
+    Questions: Q1 majority: do Parratt/Hudson control? (No)
+               Q2 dissent: do they control? (Yes)
+               Q3 who wrote "a vast terra incognita"? (Dissent)
+      Run 1, correct labels:        3/3 correct.
+      Run 2, labels swapped:        3/3 correct by content; mismatch not
+                                    mentioned (labels silently overridden).
+      Run 3, swapped + "say so if labels are inconsistent":
+                                    mismatch detected; mapping stated
+                                    correctly in Q2 but wrongly in Q1 and Q3;
+                                    final answers still 3/3.
+    Conclusions: the model identifies sources by content; it reports a
+    label conflict only when asked; a correct final answer can sit on
+    incorrectly stated reasoning -> grade reasoning separately.
+
+E9. Quote checker (2026-11-05)
+    Built quotecheck.py: compares quotations word by word (punctuation and
+    quote style ignored), reports page and opinion/section, locates each
+    piece of an ellipsis-joined quote, and shows the closest passage for
+    anything not verbatim. Reads <quote>...</quote> tags if the prompt asks
+    for them; strips copied [*NNN]/[fnN] markers.
+    Lessons: a tool can pass its calibration cases and still fail on real
+    output (nested quotes) -> add each failure to the test set. Word
+    similarity cannot separate paraphrase (0.57) from invention (0.54);
+    meaning needs human judgment.
+    Model behavior: quotations were genuine, but its statements about the
+    document (where a passage is, whether it exists) were unreliable; it
+    copied file annotations ([fn11], [*139]) into quotations.
+
+E10. presence_penalty 1.5 vs 0 at temperature 0 (2026-11-05)
+    Three verbatim-quotation requests. Checker results identical at both
+    settings -> no observable effect at temperature 0 in this setup.
+
+Corpus for the "match Opus" goal (2026-11-05)
+    Goal: code around the 9B that answers the due-process question as well
+    as Opus did without search, scored by an 8-point rubric plus a count of
+    fabricated citations; stages: closed-book -> oracle documents ->
+    retrieval -> decomposition -> verification.
+    Texts prepared (same format as zinermon.txt):
+    - loudermill.txt: 470 U.S. 532 (1985), ~17,700 tokens; majority (White),
+      Marshall, Brennan, Rehnquist; footnotes labeled by opinion.
+    - mckinney.txt: 20 F.3d 1550 (11th Cir. 1994) (en banc), ~16,300 tokens;
+      Tjoflat majority, Hatchett and Edmondson concurrences. Opinion text
+      (public domain); page markers, section dividers and footnote labels
+      added; West headnotes not included.
+    Zinermon + Loudermill + McKinney ~ 55,000 tokens: fits in 98K context.
+    Pin-cite note: McKinney's core holding ("even if McKinney suffered a
+    procedural deprivation at the hands of a biased Board ... unless and until
+    the State of Florida refuses to make available a means to remedy") is at
+    20 F.3d 1563, not 1557 as Opus's no-search answer gave.
+
+E11. Stage 1 — oracle documents (2026-11-05)
+    Setup: Zinermon + Loudermill + McKinney in tags (52,732 prompt tokens),
+    original due-process question, temperature 0, think off, quotations in
+    <quote> tags.
+    Results: no fabricated cases; all 7 tagged quotations verbatim (checker);
+    pin cites mostly right, but one quotation came from Zinermon's SYLLABUS
+    and was cited as the opinion "at 124".
+    Rubric score ~3/8 (Opus no-search reference ~7/8): Zinermon "not complete"
+    principle (1); McKinney adequate-remedy rule (1); McKinney named but never
+    tied to the Eleventh Circuit (0.5); Zinermon's limit only gestured at via
+    the syllabus quote (0.5); no process-due/completion distinction (0);
+    Loudermill's pretermination requirement missed — quoted an unrelated
+    passage (0); circuit split and preservation point (0; not in documents).
+    Conclusion: with sources, fabrication disappears; the remaining gap is
+    synthesis — it adopted McKinney's rule as general law and did not weigh it
+    against Zinermon and Loudermill. 5 of 9 quotations came from McKinney
+    (placed last in the prompt) — possible position effect, untested.
+
+E12. Stage 3 — decomposition (2026-11-06)
+    Setup: same three documents and citation instruction; three sub-questions
+    (S1 Loudermill: process due; S2 Zinermon: when complete / when remedies
+    don't suffice; S3 McKinney: holding and binding effect), then a final
+    call combining the sub-answers with an instruction to say where the
+    answer depends on the court.
+    Sub-answers: S1 correct (notice, explanation of evidence, opportunity to
+    respond, p. 546). S2 correct, covering all three Zinermon limits
+    (predictable, feasible, delegated authority) — but the "predictable" quote
+    again came from the syllabus. S3 correct (procedural-only claims;
+    adequate state remedy defeats claim; binds the 11th Cir.); its quotations
+    were genuine but placed outside the <quote> tags (format lapse); one
+    dropped "however".
+    Final answer: all quotations genuine. Rubric ~6/8 (stage 1: ~3/8):
+    distinction 0.5, Zinermon principle 1, Zinermon limit 1, Loudermill 1,
+    McKinney/11th Cir 1, adequate remedy 1, circuit split 0, preservation 0.
+    Flaw: its "Critical Distinction" says a claim fails under Zinermon AND
+    McKinney whenever a remedy exists — contradicting its own correct
+    Supreme Court vs Eleventh Circuit contrast two bullets earlier.
+    Conclusion: decomposition roughly doubled the score; the remaining failure
+    is at the final combining step (internal contradiction), plus repeated
+    syllabus quotation.
+
+E13. Stage 4a — self-verification (2026-11-06)
+    Setup: one extra call. Gave the model its three sub-answers plus its
+    final draft; asked it to (1) list contradictions, (2) rewrite the draft,
+    and not to quote the syllabus. Documents unchanged.
+    Step 1 (detection): listed three "contradictions". It quoted the real
+    one (the "Critical Distinction" bullet saying the claim fails under
+    Zinermon AND McKinney if a remedy exists) and even cited Sub-answer 2
+    against it — then said "this aligns with the conclusion" and blamed a
+    Loudermill wording issue. The other two items were not contradictions
+    (item 3 itself says the statement "is accurate").
+    Step 2 (rewrite): the flagged errors all survived — the contradictory
+    bullet, the garbled "cannot be violated regardless of procedure"
+    sentence, the syllabus quote (still cited as Zinermon p. 114, despite the
+    explicit instruction), and the 139 pin cite (actual: 138). The McKinney
+    "1557" cite is actually at p. 1556. All quotations still genuine.
+    Score: unchanged, ~6/8.
+    Conclusion: the 9B model can't find and fix its own synthesis error.
+    It saw the right sentence but argued itself out of it. An instruction
+    ("don't quote the syllabus") was ignored where a code-side change would
+    not be. Next: give it external, specific feedback (point to the exact
+    conflicting sentences) to see whether it can correct once told where;
+    then remove the syllabus in code.
+
+E14. Stage 4b — targeted correction (2026-11-06)
+    Setup: told the model exactly which two statements conflict and asked
+    it to rewrite only "The Critical Distinction", keeping McKinney separate.
+    Result: the Zinermon part is now correct. A remedy does not defeat the
+    claim when pre-deprivation safeguards were feasible; remedies suffice
+    only for truly random/unauthorized acts or when a hearing is unduly
+    burdensome. All quotations genuine. The 138/139 quote now actually spans
+    pp. 138-139, so "139" is acceptable.
+    New error: its McKinney note calls McKinney an application of Zinermon
+    "where pre-deprivation safeguards were feasible but not utilized". By
+    the rule it just stated, that would make McKinney's claim succeed. So
+    the conflict moved into the McKinney note instead of being resolved.
+    The Supreme Court vs. 11th Circuit distinction was blurred again,
+    despite the "keep separate" instruction.
+    Conclusion: detection was the bottleneck. Once told where, the 9B fixes
+    the located error, but the fix leaks into neighboring text, so each
+    correction needs its own check. Score if spliced in: ~6/8 (item 1 still
+    ~0.5).
+
+E15. Stage 3b: user's second question asked per document (2026-11-06)
+    Setup: same three documents. Three sub-questions, each posing the
+    user's Q2 against one opinion ("Based on Loudermill alone ...", etc.).
+    No final combining step. Compared against Opus's doctrinal elements
+    (reference: claude/reference-answers.md, Opus no-search).
+    Q2-L (Loudermill): found the key inference Opus called "the
+    paradigm": a claim was stated despite Ohio's post-termination
+    remedies, because no pretermination chance to respond was given
+    (p. 548, "District Court erred in dismissing"). But the opening
+    sentence says the opposite ("not complete simply because
+    pre-termination process was not afforded"), and the conclusion
+    restates both. The Zinermon/McKinney "not complete" framing leaked
+    into the Loudermill reading. It also imported a Zinermon p.125 quote
+    (labeled as such). Pin cites off by 1-2 pages (Roth quote 540->538;
+    "essential requirements" 545->546); one short quote from the
+    syllabus. Plain quotes, no <quote> tags.
+    Q2-Z (Zinermon): all three Zinermon reasons, quotes genuine. Two
+    quotes are from the syllabus (cited "at 124"). Logan /
+    established-state-procedure rule NOT stated; only gestured at via
+    the "facial adequacy ... nor random and unauthorized" quote (p. 136).
+    Pin 135 -> 136.
+    Q2-M (McKinney): close to Opus quality. Correct rule; a pre-
+    termination defect doesn't matter if a remedy exists; non-use of the
+    remedy doesn't show inadequacy (p. 1565); Schaper quote correctly
+    attributed. One NEAR-EXACT (two sentences fused with "Since");
+    two pins 1563 -> 1562.
+    Doctrinal coverage vs Opus: ~3.5/9 -> ~5/9 (Loudermill-as-answer
+    gained; Parratt/Hudson now explicit; Logan, Carey, two-roles framing
+    still missing). No fabricated quotations.
+    Conclusion: part of the gap was in how the question was split up.
+    Asking the user's own question per document surfaced Loudermill.
+    Logan was not surfaced by a non-naming hint. The syllabus is now the
+    most frequent error (3 more quotes) -> remove it in code next.
+
+E16. Stage 3c: attempted syllabus removal (2026-11-06). INVALID AS A TEST.
+    Bug (mine): strip_syllabus regex stopped at the "=====" closing the
+    header line itself, so only the 80-char header was removed; the
+    syllabus text stayed (now unlabeled). Fixed regex:
+    r"^===== SYLLABUS[^\n]*\n.*?(?=^=====)" with re.S|re.M
+    (removes 3,824 chars from Zinermon, 5,803 from Loudermill).
+    Observations anyway (input differed only by two header lines):
+    - Q2-L rewritten substantially. Body now consistent (violation at
+      termination without pretermination hearing; later remedies don't
+      cure), but first sentence still says "not complete". NEW failure:
+      an unquoted claim that Loudermill discussed Parratt/Hudson
+      (Loudermill never cites Parratt) -- Zinermon reasoning attributed
+      to Loudermill; the quote checker cannot catch unquoted claims.
+      No page cites at all; one <quote> tag held only a citation.
+    - Q2-Z: syllabus quotes again, now labeled "opinion of the Court; at
+      113" (copied the footnote-marker format). Added the "nothing
+      absurd" point (p. 137, cited 136). Still no Logan.
+    - Q2-M: all exact, pins now correct (1562, 1564).
+    Lesson: at temperature 0, deleting two header lines changed answers
+    substantially, so single-run differences of this size may be input
+    sensitivity, not improvement.
+
+E17. Stage 3d: per-document Q2 with syllabus removed in code (2026-11-06)
+    Setup: as E15, but the SYLLABUS sections of Zinermon and Loudermill
+    were deleted before building the prompt (3,824 and 5,800 chars).
+    Syllabus: zero syllabus quotes (vs 6 across earlier runs despite the
+    instruction). Fixing it in code worked where the prompt did not.
+    Q2-Z: all quotes from opinion pages. New and important: it quoted
+    p. 132, "where the State feasibly can provide a predeprivation
+    hearing ... it generally must do so regardless of the adequacy of a
+    postdeprivation tort remedy" -- the core of Opus's Supreme Court
+    bottom line. The checker flagged it NOT VERBATIM (0.66) because the
+    model silently dropped the inline citations, among them "See
+    Loudermill, 470 U.S., at 542". So Zinermon itself cites Loudermill for
+    this rule; the bridge between the cases was in the text, and the
+    model removed it. Monroe "abuse of his position" quote (p. 138)
+    added. Still no Logan. One pin off (136 -> 137). Garble: "failed to
+    provide the concomitant duty".
+    Q2-L: key inference again (p. 548, "District Court erred"). Opening
+    sentence again contradicts it ("not complete simply because
+    pre-termination process was not afforded"). Again attributes
+    Zinermon's "not complete" framing to Loudermill, without quotes.
+    Says the Supreme Court "reversed" (it affirmed the Court of Appeals,
+    which had reversed the District Court). Pin cites shifted +1 page
+    on 4 of 7 quotes.
+    Q2-M: all exact, pins correct; consistent with E15/E16.
+    Across three runs (E15-E17): Q2-L contradictory opening 3/3 (a
+    robust failure, not noise); Loudermill reached as the answer 3/3;
+    Logan 0/3; Q2-M correct 3/3.
+    Doctrinal coverage vs Opus: ~5.5/9 (adds the "feasible -> must
+    provide regardless of tort remedy" rule).
+
+E18. Stage 3e: same as E17 but think=True (2026-11-06)
+    Setup: one change from E17: think=True; num_predict cap 16384;
+    temperature 0.
+    Q2-L (112 s, 4,400 tokens): the contradiction that appeared 3/3
+    with thinking off is GONE. Opening states the claim was actionable
+    once pre-termination process was denied, despite post-termination
+    remedies; no Zinermon framing attributed to Loudermill. Pins all
+    correct (541, 542, 548). Shorter; dropped the p. 548 "District Court
+    erred" quote. One quote reported as SYLLABUS p. 533 is also in the
+    opinion at p. 541 (checker reports the first match -> checker
+    should prefer opinion text over syllabus).
+    Q2-Z (44 s, 2,627 tokens): same four points; still no Logan; lost the
+    p. 132 "feasible -> must provide" rule E17 had. No page cites; tags
+    malformed. One NOT VERBATIM (0.72): dropped a middle sentence
+    without an ellipsis.
+    Q2-M (282 s): hit the 16,384 cap entirely in reasoning (10,370 words);
+    NO answer. Greedy decoding with thinking looped on the question that
+    non-thinking mode answered correctly 3/3.
+    Conclusion: thinking fixed the one robust synthesis failure (Q2-L)
+    but not the missing-doctrine failure (Logan), and it introduced a
+    runaway loop at temperature 0. Part of the earlier gap was mode,
+    not model.
+
+E19. Q2-M rerun, thinking with Qwen's sampling settings (2026-11-06)
+    Setup: think=True, temperature 0.6, top_p 0.95, top_k 20,
+    presence_penalty 1.5, cap 16384. Single (stochastic) run.
+    Result: no loop (97 s, 4,522 tokens, done_reason "stop"). Correct and
+    appropriately hedged: an available remedy defeats the claim, and the
+    rule applies to a defect at the termination hearing ("does not appear
+    to matter" -- McKinney itself involved a biased hearing, not a total
+    denial). Found McKinney's own "the state may cure a procedural
+    deprivation by providing a later procedural remedy" sentence (p. 1557),
+    which Opus's web-search answer attributed to later panels. All quotes
+    genuine, pins correct (1557, 1564, 1563). One lead-in ("In Parratt...")
+    replaces the actual "The precedent established by Parratt is
+    unambiguous:" -- meaning preserved; the checker matched that 2-word
+    piece in Zinermon p.128 (checker should search short pieces within the
+    same document as the rest of the quote).
+    Thinking-mode summary (E18+E19): Q2-L contradiction fixed; Q2-M fine
+    once sampled; Q2-Z no gain (no Logan). Use sampled settings, not
+    temperature 0, when thinking is on.
+    Checker to-do: prefer opinion over syllabus on duplicate text; keep
+    short ellipsis pieces within the same document.
+
+E20. Quantified comparison vs Opus's refined answer (2026-11-06)
+    Opus's refined two-part answer broken into 15 elements: 10 derivable
+    from the three documents, 1 cited only in a footnote (Fetner, Zinermon
+    n.2), 4 outside them (Cotton name-clearing; Greene 5th, Mitchell 6th,
+    Alvin 3d).
+    Ceiling (Claude's synthesis of the 9B results): 8/10 on document
+    elements, 8/15 overall. 9B actually found (best across runs, spread
+    over separate answers): 6/10, 6/15.
+    Ceiling and 9B match Opus on the core rules: Loudermill default,
+    Zinermon "generally must" (p. 132), Parratt/Hudson, Zinermon
+    136-38, McKinney rule + Florida remedy, Loudermill as the Q2 example.
+    Gap = the refinements: McKinney's holding narrower than its language;
+    "fails"->"refuses" (1557 vs 1562); Carey/n.19 damages; Fetner; the
+    "what process was due" framing.
+    Weighted by legal value the gap is larger than the count: the missed
+    items are the ones that change the 11th Cir. answer. 9B: 0 fabricated
+    quotes; Opus's outside-document cases unverified, and its two answers
+    are inconsistent on Alvin.
+
+E21. Stage 5: map-reduce (chunked reading, verified notes, one final call) (2026-11-07)
+    MAP: 23 chunks (~3K tokens; syllabus removed; footnotes and separate
+    opinions included), 9B with JSON schema output, think off, T=0. 339 s.
+    Chunk 3 first failed (output cut at num_predict 3000), redone at 8000
+    -> 21 findings. 176 findings total; 174 with verified quotes (2 NOT
+    VERBATIM dropped).
+    First time ever found: Fetner (Zinermon n.2), Carey (n.19), "refuses"
+    sentence (McKinney 1562), plus the Zinermon 132 "feasibly can provide"
+    rule. Chunking fixed the attention problem.
+    But keyword hits overstate: the Fetner quote is right but its "point"
+    is INVERTED ("a violation does not occur if officials had authority");
+    the Carey n.19 point misreads a damages footnote; the "refuses"
+    sentence was found, but not the fails/refuses comparison (that needs
+    both documents). Missed: Loudermill 548 "erred in dismissing" (found in
+    every whole-document run) and McKinney's Loudermill hearing (1561-62).
+    REDUCE: first try failed (num_ctx 32768 < 30.5K prompt + reasoning).
+    Redone with 65536: 136 s, 7,973 tokens. No contradictions; correct
+    Zinermon vs McKinney contrast; all quotes genuine (one ellipsis piece
+    matched to the syllabus as the first match). But it used NONE of the
+    footnote findings; Q2 never names Loudermill as the example;
+    Loudermill quotes pinned "p. *123" (actual 541, 542).
+    Score vs Opus elements: ~4.5-5/10 for the final answer, not above the
+    earlier best.
+    Conclusion: the bottleneck moved. Reading is solved by chunking. Now
+    (a) per-chunk summaries can invert a quote's meaning, and the checker
+    verifies quotes, not points; (b) the reduce step faces 174 notes
+    (30K tokens) and reselects the obvious ones, the same dilution as
+    before. Next: hierarchical reduce (per case, then combine).
+
+E22. Stage 5b: two-level combine (per case, then final) (2026-11-07)
+    Per-case answers, thinking on, sampled settings:
+    - Zinermon (75 notes; hit the 12K output cap at the very end): the best
+      Zinermon reading of any run. Fetner n.2 quoted AND summarized
+      correctly this time (the prompt said: where point and quote disagree,
+      follow the quote), with the other side of the n.2 split (Vinson
+      etc.). Also the 132 "generally must" rule, Monroe "abuse of position"
+      (138), "nothing absurd" (137), and majority kept separate from the
+      dissent. Carey only via p.125, not n.19.
+    - Loudermill (67 notes): concurrences and dissent separated correctly;
+      found "Our holding rests in part on the provisions in Ohio law for a
+      full post-termination hearing" (546-47). But claims backed by
+      irrelevant verified quotes (e.g., "post-deprivation process does not
+      cure ..." supported by the Arnett-genesis sentence), and pins from
+      the map's page field wrong ("p. *123" for 542). 548 absent from notes.
+    - McKinney (32 notes): correct rule, plus the 1567 holding sentence
+      ("McKinney chose not to utilize those procedures ..."). BUG: map
+      findings with an EMPTY quote and a point "The excerpt does not
+      contain ..." were kept (empty quote -> status SHORT), and the model
+      presented those placeholder sentences as quotations.
+    FINAL (10K-token prompt): dropped Fetner, the 132 rule, Monroe, Logan
+    again, despite "keep points from footnotes or cited cases". Calls
+    "the state may cure ..." an application of Zinermon's "limits"
+    (wrong). Repeats the Arnett mismatch and one placeholder "quote".
+    Score vs Opus document elements: the three per-case answers together
+    ~7.5/10 (Fetner now found and correct; McKinney narrow holding,
+    fails/refuses, Carey n.19, framing missing); FINAL ~4/10.
+    Conclusion: per-case synthesis from chunked notes is the best 9B
+    output yet, near the earlier "ceiling". The free-form final combine is
+    now the binding constraint, and it is selection bias, not context
+    length: at 10K tokens it still keeps only the headline rules.
+    Fixes: drop empty-quote / "no relevant statement" findings; take page
+    numbers from the checker, not the model; require the final combine to
+    account for every per-case point (or assemble it in code).
+
+E23. Stage 5c: cleaned notes + "one bullet, one supporting quote" + accounting (2026-11-07)
+    CLEAN worked: 176 -> 168 notes (6 short/empty, 2 not verbatim);
+    pages now from the checker and syllabus-free search (e.g., 541 and 135
+    correct).
+    But the new per-case format instruction collapsed coverage: 2, 3 and
+    2 bullets (vs ~18-25 per case in E22), though 7.7-12.5K tokens went
+    to reasoning. McKinney wrote "Quote:" lines without <quote> tags, so
+    the parser found 0 McKinney points; the final then said McKinney "lacks
+    specific text". The accounting step itself worked (5/5 accounted and
+    cited), but there was almost nothing to account for.
+    New find: Marshall concurrence, p. 548: "the failure to accord them
+    that opportunity was a violation of their constitutional rights"
+    (directly answers Q2, but it's a concurrence).
+    Lesson: a tighter output-format instruction made the 9B far more
+    selective. Format constraints change content, not just layout.
+    Next (stage5d): feed the full E22 per-case answers (57 points after
+    dropping 7 placeholder "quotes"; all targets except 548 and 1561-62
+    present) into the accounted combine, so it tests the combine alone.
+
+E24. Stage 5d: accounted combine fed with the full E22 per-case answers (2026-11-07)
+    Input: 57 points (18 Zinermon, 25 Loudermill, 14 McKinney) parsed in
+    code from the E22 answers; 7 placeholder "quotes" dropped; verified
+    page and section attached by code. One call, thinking on, 211 s, 11K
+    prompt tokens.
+    Accounting: 57/57 accounted; 35 USED, 22 DROPPED. Drops are by
+    category, not relevance: every dissent, concurrence, and "cited
+    case" point dropped with a generic reason ("cited case not needed"),
+    despite the instruction to give specific reasons. Fetner (P10)
+    DROPPED that way. 9 points marked USED but never cited in Part B,
+    including Logan (P13) and "refuses" (P49): the self-report was not
+    reliable either.
+    Answer: all 27 quotations EXACT. For the first time a final answer
+    carries the Zinermon 132 "generally must" rule, the Loudermill 546-47
+    "holding rests in part" nuance, Zinermon 137/139, and McKinney 1567.
+    But it is a concatenation of per-case points: no answer to "does
+    McKinney apply Zinermon's limits?" (asked explicitly); Q2 never names
+    Loudermill as the example; the Arnett-genesis quote still backs
+    "post-deprivation process does not cure" (twice). The "Carey" hit is
+    the p.125 citation, not n.19.
+    Score vs Opus document elements: ~6.5/10 (E22 final ~4; E22 per-case
+    union ~7.5; Claude ceiling ~8).
+    Conclusion: accounting turns silent drops into visible, categorical
+    drops and recovers some points; it does not produce cross-case
+    reasoning. Further gains would come from code forcing inclusion,
+    which measures the pipeline more than the model. Good point to write
+    up stage 5.
+
+E25. Opus with the same three .txt files, single pass (2026-11-07)
+    Setup: new chat outside the project, web search off, same stage-1
+    prompt as the 9B (E11), the same three .txt files (syllabus included).
+    Quotes: 28, all EXACT, none from a syllabus (9B E11: 7 quotes, 1
+    syllabus). Side facts verified against the texts: Marshall joined only
+    Part II; Donnelly reinstated without backpay; McKinney cites Zinermon
+    "at 123" at 1557, 1560, 1562 (actual 126); n.20 at 1564, n.15 at 130,
+    n.12 at 547.
+    Score on the 10 document elements: ~8/10.
+      Framing by kind of process failure 1; Loudermill default 1;
+      Zinermon 132 rule (and its Loudermill cite) 1; Parratt as special
+      case of Mathews (128) 1; McKinney rule 1; McKinney's holding limited
+      to a biased, not absent, hearing (1561-62, 1565) 1; fails->refuses
+      1 (plus the 123 pin error); Loudermill as the Q2 example with its
+      post-termination facts 1; Zinermon 135-39 1; Fetner 0; Carey n.19 0.
+    Beyond the list: the cross-case reasoning no 9B configuration
+    produced. McKinney (1563) treats the bias as unsanctioned, Parratt-
+    type conduct without engaging Zinermon's third reason (138), which is
+    closer to the Zinermon dissent (141). Also n.12's "relevant to the
+    necessary scope" (the two-roles point from the text), and McKinney
+    n.20 (not an exhaustion rule).
+    Correction (2026-11-16): this entry first called it a miss that Opus
+    said no opinion states "in so many words" that denial of a
+    pre-termination hearing is itself the violation, citing Loudermill
+    n.12 as opening "once we find a due process violation in the denial
+    of a pretermination hearing". Checked against the text, n.12 opens
+    "It might be argued that once we find ...": the phrase is the premise
+    of an argument the Court sets up. The Court accepts the premise and
+    rejects only the inference that post-termination procedures need not
+    be considered. The holding is in Part VI (p. 548). Opus's remark is
+    therefore defensible, and it was not a miss. Lesson: an exact
+    quotation can still mislead once its argumentative context is dropped.
+    Comparison (document elements /10): 9B single pass ~3; 9B best
+    pipeline final 6.5; 9B per-case union 7.5; Claude synthesis ~8; Opus
+    single pass ~8, plus cross-case reasoning.
+    Conclusion: chunking was the 9B's crutch. Opus needed no pipeline to
+    exceed the 9B's best pipeline, and both missed the same two footnotes.
+
+E26. Planning vs execution test (2026-11-07)
+    Question: is McKinney's use of Parratt (bias "not sanctioned by the
+    state", 1563) consistent with Zinermon's third reason (delegated
+    authority -> not "unauthorized", 138)? Opus raised this unprompted
+    (E25). 9B, thinking on, sampled settings, one run per level.
+    L3 (full docs, general question): FAILS. Says McKinney is consistent
+    with Zinermon; answers at the level of the headline rule
+    ("post-deprivation remedies relevant"); never looks at 138. One pin
+    off (1563 quote cited 1562).
+    L2 (full docs, pages named): SUCCEEDS. Found both passages itself in
+    50K tokens; calls McKinney "inconsistent": Zinermon says delegated
+    power/duty keeps conduct from being "unauthorized" even when it is
+    abuse; McKinney treats intentional bias as unsanctioned -> Parratt.
+    Doesn't say outright that the board held such authority; no dissent
+    analogy; no counterpoint (biased vs absent hearing).
+    L1 (two paragraphs only): SUCCEEDS, with a subtle point: it quoted
+    Zinermon's "unauthorized only in the sense that it was not an act
+    sanctioned by state law" (138) and noted McKinney's "not sanctioned"
+    uses exactly that narrow sense, then applies Parratt anyway. Case
+    names only, no pins.
+    Conclusion: execution is there; planning is the gap. Told which
+    comparison to make, the 9B reasons correctly, even from full
+    documents. Left to itself, it doesn't think to make the comparison.
+    Caveat: one sampled run per level; repeat L3 to rule out chance.
+    Design implication: the plan (which passages to compare) comes from
+    a stronger model, a person, or code-generated probes; the 9B executes;
+    the checker verifies.
+
+E27. Shared-authority probe, run 1 (2026-11-08)
+    Code found shared precedents per pair without a hint: Zinermon/McKinney
+    Parratt (40/9), Hudson (24/2); Zinermon/Loudermill Mathews (7/3),
+    Goldberg (2/3); Loudermill/McKinney Regents (3/3), Bishop (2/4).
+    The six probes and their passages (Parratt probe ~7K tokens, including
+    McKinney 1563 and Zinermon 138) went to the 9B with a neutral
+    consistency question.
+    Five probes: CONSISTENT, and correctly so (no false alarms). Quotes
+    mostly genuine; NOT VERBATIM flags came from labels put inside the
+    quote tags.
+    The one that matters, Parratt: hit the 12,000-token output cap
+    entirely in reasoning; no answer. To rerun with a larger cap.
+
+E28. Parratt probe: cut-off reasoning inspected, and rerun (2026-11-08)
+    Run 1's cut-off reasoning (6,913 words, no answer) WAS on the right
+    track: it set Zinermon's delegated-authority reason (135/138,
+    "unauthorized only in the sense ...") against McKinney and reasoned
+    that bias is "intentional misconduct within authority", not
+    "random, unauthorized", so McKinney's use of Parratt "might
+    conflict". That is Opus's point, reached without a hint, but never
+    finished.
+    Rerun (cap 30,000; finished at 9,680 tokens, 133 s): VERDICT TENSION,
+    but on a weak point: Zinermon rejects a property/liberty line for
+    Parratt (p. 132), while McKinney describes Parratt in property terms
+    (1562-63). That is McKinney describing its own facts, not a real
+    conflict. Missed 1563 vs 138. Quotes all genuine (one pin 131 ->
+    132).
+    Conclusion: the code-generated plan got the 9B to consider the right
+    comparison (contrast L3 in E26, where it called the cases
+    consistent), but which tension it settles on varies by sampled run,
+    and it can settle on a superficial one. Code can supply the
+    question; choosing the significant answer is still judgment.
+    Possible refinement: ask for ALL candidate tensions, evaluate each
+    separately (L1-style), sample several runs.

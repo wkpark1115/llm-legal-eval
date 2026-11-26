@@ -1,0 +1,7 @@
+*.docx
+__pycache__/
+.ipynb_checkpoints/
+README.txt
+*.odt
+*.ipynb
+.~lock.*
