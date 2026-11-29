@@ -4,6 +4,8 @@ Can code built around a small, local, open-weight model make it answer an expert
 
 Law is a useful test domain because answers can be checked. Every claim should trace to a quotation at a page of a named opinion, so fabrication, misattribution and missed authority can be measured. The same failure modes matter in scientific writing, where a citation must support the claim attached to it.
 
+**Companion study:** [citation-recovery-rag](https://github.com/wkpark1115/citation-recovery-rag) tests this directly on a published physics paper: whether the same 9B model, with a local retrieval pipeline, can restore the references removed from it.
+
 The full write-up is in [`report/`](report/). The experiment-by-experiment log is [`llm_legal_eval_log.txt`](llm_legal_eval_log.txt) (E2 and E5–E28).
 
 *This is a study of model behavior, not legal advice. The author is a physicist, not a lawyer; the doctrinal points were checked against the opinions' text, not by counsel.*
